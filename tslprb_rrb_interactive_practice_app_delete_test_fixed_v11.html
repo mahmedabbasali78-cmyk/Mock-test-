@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4338ca" />
+  <title>TSLPRB &amp; RRB — Interactive Practice App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans Telugu', 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    body { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+    #questionNavigation {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
+      width: 100%; max-width: 48rem; margin: 0 auto;
+      padding: .65rem .8rem calc(.65rem + env(safe-area-inset-bottom, 0px));
+      background: rgba(255,255,255,.97); border-top: 1px solid #e2e8f0;
+      box-shadow: 0 -4px 14px rgba(15,23,42,.08); backdrop-filter: blur(10px);
+    }
+    #questionNavigation button { padding-top: .55rem; padding-bottom: .55rem; }
+    #optionsContainer { gap: .45rem !important; }
+    #optionsContainer .option-card { padding: .62rem .75rem !important; }
+    #explanationBox { scroll-margin-top: 1rem; scroll-margin-bottom: 5.5rem; }
+    #rightDashboardPanel #paletteGrid { max-height: 42vh; overflow-y: auto; }
+
+    .option-card { transition: all 0.16s ease; }
+    .option-card:active { transform: scale(0.99); }
+    .palette-btn {
+      width: 34px; height: 34px;
+      font-size: 12px; font-weight: 700;
+      border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-width: 1px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Top Sticky Header -->
+  <header id="topHeader" class="fixed top-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-3xl mx-auto px-3 py-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="relative shrink-0" id="leftMenuWrapper">
+            <button id="leftThreeDotsBtn" type="button" aria-label="Menu" title="More Options" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-extrabold text-lg flex items-center justify-center shadow-xs">
+              ⋮
+            </button>
+            <div id="leftThreeDotsMenu" class="hidden absolute left-0 mt-2 w-64 max-h-[80vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-2xl p-2.5 space-y-2 z-50">
+              <div class="space-y-1">
+                <label for="subjectSelect" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1">Subject Filter</label>
+                <select id="subjectSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800"></select>
+              </div>
+
+              <button id="apiKeyTopBtn" type="button" class="w-full text-left px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-bold">
+                🔑 API Key
+              </button>
+
+              <button id="toggleSearchBtn" type="button" class="w-full text-left px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">
+                🔍 Search Questions
+              </button>
+
+              <div class="space-y-1">
+                <label for="languageSelect" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1">Language</label>
+                <select id="languageSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+                  <option value="original">Translate</option>
+                  <option value="te">తెలుగు (Telugu)</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1">Quiz Mode</span>
+                <div class="grid grid-cols-2 rounded-xl bg-slate-100 p-1 border border-slate-200">
+                  <button id="practiceModeBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Practice</button>
+                  <button id="examModeBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700">Exam</button>
+                </div>
+              </div>
+
+              <div class="pt-1 border-t border-slate-100 space-y-1.5">
+                <button id="summaryBtn" type="button" class="w-full text-left px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">📊 Summary</button>
+                <button id="deleteTestBtn" type="button" class="w-full text-left px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">🗑️ Delete Test</button>
+                <button id="deleteSubjectBtn" type="button" class="w-full text-left px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold">🗑️ Delete Subject</button>
+                <button id="resetBtn" type="button" class="w-full text-left px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold">🔄 Reset Progress</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="w-9 h-9 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow">
+            TG
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-extrabold text-slate-900 truncate">TSLPRB &amp; RRB</h1>
+            <p id="subHeaderInfo" class="text-xs font-semibold text-indigo-600 truncate">Ready • Upload your PDF to start</p>
+          </div>
+        </div>
+        <a id="creatorBadgeLink" href="https://www.instagram.com/__drea__m_boy_/" target="_blank" rel="noopener noreferrer" title="Open Abbas Instagram (@__drea__m_boy_)" class="px-3 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold shrink-0 inline-flex items-center gap-1 transition">
+          Creator: Abbas ↗
+        </a>
+        <div id="rightDashboardWrapper" class="relative shrink-0">
+          <button id="rightDashboardBtn" type="button" aria-label="Live Progress and Question Palette" aria-expanded="false" title="Live Progress & Question Palette" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xl font-extrabold flex items-center justify-center">⋮</button>
+          <div id="rightDashboardPanel" class="hidden absolute right-0 top-full mt-2 w-[min(94vw,380px)] max-h-[75vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-2xl p-3 space-y-3 z-[80]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-700">LIVE PROGRESS & QUESTION PALETTE</span>
+              <button id="closeRightDashboardBtn" type="button" aria-label="Close" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold">×</button>
+            </div>
+            <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4">
+      <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">LIVE PROGRESS</h3>
+      <div class="grid grid-cols-3 gap-2.5 text-center">
+        <div class="rounded-2xl bg-indigo-50 border border-indigo-100 p-2.5">
+          <div id="statAttempted" class="text-lg font-extrabold text-indigo-700">0</div>
+          <div class="text-[11px] font-semibold text-indigo-900">Attempted</div>
+        </div>
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-100 p-2.5">
+          <div id="statCorrect" class="text-lg font-extrabold text-emerald-700">0</div>
+          <div class="text-[11px] font-semibold text-emerald-900">Correct</div>
+        </div>
+        <div class="rounded-2xl bg-rose-50 border border-rose-100 p-2.5">
+          <div id="statIncorrect" class="text-lg font-extrabold text-rose-700">0</div>
+          <div class="text-[11px] font-semibold text-rose-900">Wrong (-0.20)</div>
+        </div>
+      </div>
+    </section>
+            <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">QUESTION PALETTE</h3>
+        <span id="paletteTotalText" class="text-xs font-bold text-indigo-600">0 Questions</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600 mb-3">
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Correct</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Wrong</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>Answered</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>Review</span>
+      </div>
+      <div id="paletteGrid" class="flex flex-wrap gap-1.5 max-h-64 overflow-y-auto pr-1"></div>
+    </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Display Action Bar -->
+      <div class="mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <select id="testSelect" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs font-bold text-slate-800 max-w-[165px] truncate shrink-0"></select>
+
+        <label for="pdfFileInput" class="px-3.5 py-1.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold cursor-pointer shrink-0 shadow-sm">
+          + Upload PDF
+        </label>
+        <input id="pdfFileInput" type="file" accept=".pdf,.json,.txt,application/pdf" multiple class="hidden" />
+
+        <button id="openCameraMockBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shrink-0 shadow-sm">
+          📷 Camera Mock
+        </button>
+        <input id="cameraBookInput" type="file" accept="image/*" capture="environment" multiple class="hidden" />
+      </div>
+
+      <!-- Search Collapsible Panel -->
+      <div id="searchPanel" class="hidden mt-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+        <div class="flex items-center gap-2">
+          <select id="searchScope" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700">
+            <option value="all">All</option>
+            <option value="question">Question</option>
+            <option value="subject">Subject</option>
+            <option value="test">Test</option>
+          </select>
+          <input id="searchInput" type="text" placeholder="Search questions or keywords..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-medium" />
+          <button id="clearSearchBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">Clear</button>
+        </div>
+        <p id="searchCountText" class="mt-1 text-[11px] font-semibold text-indigo-700"></p>
+      </div>
+
+      <!-- Camera Book Photo to Mock Test Panel -->
+      <div id="cameraMockPanel" class="hidden mt-2 p-3 rounded-2xl bg-teal-50 border border-teal-200">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-extrabold text-teal-900">📷 Book Photo → Interactive Mock Test</span>
+          <button id="closeCameraPanelBtn" type="button" class="text-xs font-bold text-teal-700 hover:text-teal-950">✕</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <button id="takePhotoBtn" type="button" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">📸 Take Photo</button>
+          <label for="galleryBookInput" class="px-3 py-1.5 rounded-xl bg-white border border-teal-300 text-teal-800 text-xs font-bold cursor-pointer">🖼️ Choose Photos</label>
+          <input id="galleryBookInput" type="file" accept="image/*" multiple class="hidden" />
+          <input id="cameraTestTitleInput" type="text" placeholder="Mock Test Title (optional)" class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-xl border border-teal-300 bg-white text-xs font-medium" />
+        </div>
+        <div id="cameraPhotoQueue" class="flex flex-wrap gap-2 mb-2"></div>
+        <div id="cameraActionRow" class="hidden flex items-center justify-between gap-2 pt-1.5 border-t border-teal-200">
+          <span id="cameraQueueCount" class="text-[11px] font-bold text-teal-800">0 photos</span>
+          <div class="flex items-center gap-2">
+            <button id="clearCameraQueueBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-700 text-xs font-bold">Clear</button>
+            <button id="convertCameraToMockBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">✨ Convert to Mock Test</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- API Key Collapsible Panel -->
+      <div id="apiKeyPanel" class="hidden mt-2 p-2.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-[11px] font-extrabold text-indigo-950">Gemini API Keys (Multiple Keys Supported):</span>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-extrabold underline">
+            🔗 Get Key
+          </a>
+        </div>
+        <div class="space-y-1.5">
+          <textarea id="geminiKeyInput" rows="3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Paste 1 or more Gemini API Keys (one per line or comma separated):&#10;AIzaSyAccount1Key...&#10;AIzaSyAccount2Key..." class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs font-mono text-slate-900"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span id="savedKeysCountText" class="text-[11px] font-bold text-emerald-700">0 Keys Saved</span>
+            <button id="saveKeyBtn" type="button" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Save All Keys</button>
+          </div>
+          <div id="keyValidationResults" class="hidden mt-1.5 space-y-1 rounded-xl bg-white/90 border border-indigo-200 p-2 text-[11px] font-bold"></div>
+        </div>
+        <p class="mt-1 text-[11px] text-indigo-800">Paste your keys &amp; tap Save — box auto-hides after saving.</p>
+      </div>
+
+      <!-- Free Limit Exhausted Alert Banner -->
+      <div id="quotaLimitAlertBanner" class="hidden mt-2 p-2.5 rounded-2xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2">
+        <div class="text-[11px] font-extrabold text-amber-950 leading-snug" id="quotaLimitAlertText">
+          ⚠️ API Key Free Limit అయిపోయింది! కొత్త API Key పేస్ట్ చేయండి లేదా 1 నిమిషం తర్వాత ప్రయత్నించండి.
+        </div>
+        <button id="closeQuotaAlertBtn" type="button" class="text-amber-800 font-extrabold text-xs px-1.5 py-1 shrink-0">✕</button>
+      </div>
+
+      <!-- Extraction Progress Bar with Live Logs -->
+      <div id="importProgressBox" class="hidden mt-2 p-2 rounded-2xl bg-indigo-50 border border-indigo-200">
+        <div class="flex items-center justify-between gap-2 text-xs font-bold text-indigo-900">
+          <span id="importProgressLabel" class="min-w-0 flex-1 truncate">Processing...</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="importProgressPct">0%</span>
+            <button id="cancelImportBtn" type="button" class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">Cancel</button>
+            <button id="toggleImportDetailsBtn" type="button" aria-label="Show upload details" aria-expanded="false" class="w-7 h-7 rounded-full bg-white border border-indigo-200 text-indigo-800 font-extrabold">⌄</button>
+          </div>
+        </div>
+        <div id="importProgressDetails" class="hidden mt-2 pt-2 border-t border-indigo-200">
+          <div class="w-full h-2 bg-indigo-200 rounded-full overflow-hidden mb-1.5">
+            <div id="importProgressBar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="importLiveLog" class="max-h-24 overflow-y-auto space-y-0.5 text-[11px] font-semibold text-slate-700 bg-white/80 rounded-xl p-2 border border-indigo-100"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div id="headerSpacer" aria-hidden="true"></div>
+
+  <!-- Main Quiz Container -->
+  <main class="max-w-3xl mx-auto px-3 py-3 space-y-3">
+    <!-- Question Card -->
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="qNumberBadge" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold shrink-0">Question 1</span>
+          <span id="qTestBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold truncate">Test 1</span>
+        </div>
+        <button id="reviewMarkBtn" type="button" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-[11px] font-bold shrink-0">☆ Review</button>
+      </div>
+
+      <div id="questionText" class="text-[15px] font-bold text-slate-900 leading-relaxed mb-4">Loading...</div>
+      <div id="readyMatchTableBox" class="hidden"></div>
+
+      <div id="optionsContainer" class="space-y-2.5"></div>
+
+      <!-- Navigation Bar -->
+      <div id="questionNavigation" class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button id="prevBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold disabled:opacity-40">← Previous</button>
+        <div class="flex items-center gap-2">
+          <button id="clearResponseBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Clear Response</button>
+          <span id="qCounterText" class="text-xs font-extrabold text-slate-800">0 / 0</span>
+        </div>
+        <button id="nextBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold disabled:opacity-40">Next →</button>
+      </div>
+
+      <!-- Explanation Box -->
+      <div id="explanationBox" class="hidden mt-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3.5">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-extrabold text-emerald-900">✓ సరైన సమాధానం &amp; వివరణ</span>
+          <span id="correctAnsBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold">Ans: A</span>
+        </div>
+        <div id="explanationText" class="text-xs sm:text-sm font-bold text-emerald-950 leading-relaxed space-y-1.5"></div>
+      </div>
+    </section>
+
+    <!-- Progress and palette are in the right-side menu. -->
+  </main>
+
+  <!-- Summary Modal -->
+  <div id="summaryModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">Test Performance Summary</h3>
+        <button id="closeSummaryBtn" type="button" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <div id="summaryContent" class="space-y-2 text-sm text-slate-700 mb-4"></div>
+      <button id="doneSummaryBtn" type="button" class="w-full py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-extrabold">Done</button>
+    </div>
+  </div>
+
+  <script>
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const STORAGE_KEY = 'tslprb_rrb_practice_app_v3_clean';
+    const IDB_NAME = 'tslprb_rrb_large_store_v2_clean';
+
+    // Clear the previous imported-question store so the old 63-question set is not restored.
+    try {
+      localStorage.removeItem('tslprb_rrb_practice_app_v2');
+      localStorage.removeItem('tslprb_practice_app_v2');
+    } catch (e) {}
+    try {
+      if (window.indexedDB) indexedDB.deleteDatabase('tslprb_rrb_large_store_v1');
+    } catch (e) {}
+
+    const IDB_STORE = 'kv';
+    const translationCache = {};
+
+    (function syncFixedHeaderSpace() {
+      const header = document.getElementById('topHeader');
+      const spacer = document.getElementById('headerSpacer');
+      if (!header || !spacer) return;
+      const update = () => { spacer.style.height = `${Math.ceil(header.getBoundingClientRect().height)}px`; };
+      update();
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(update).observe(header);
+      window.addEventListener('resize', update, { passive: true });
+      window.addEventListener('orientationchange', update, { passive: true });
+    })();
+
+    let cancelUploadRequested = false;
+    const activeUploadAbortControllers = new Set();
+    let cameraCapturedImages = [];
+
+    function abortAllActiveRequests() {
+      cancelUploadRequested = true;
+      activeUploadAbortControllers.forEach(ctrl => {
+        try { ctrl.abort(); } catch (e) {}
+      });
+      activeUploadAbortControllers.clear();
+    }
+
+    function openLargeStorageDB() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveQuestionsToIndexedDB(questionsArr) {
+      try {
+        const db = await openLargeStorageDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(questionsArr, 'importedQuestions');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {}
+    }
+
+    async function loadQuestionsFromIndexedDB() {
+      try {
+        const db = await openLargeStorageDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('importedQuestions');
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function stripOptionPrefix(optText) {
+      const raw = String(optText || '').trim();
+      if (/^a\s*[\-\–\—\d]/i.test(raw) && !/^a\s*[\)\.]\s*(?:[1-4]\s*[\)\.]|[a-zA-Z\u0C00-\u0C7F]{2,})/i.test(raw)) {
+        return raw;
+      }
+      return raw.replace(/^\s*(?:Option\s*)?[A-D]\s*[\)\.\:\-]\s*/i, '').trim();
+    }
+
+    function normalizeQuestionKey(qText) {
+      return String(qText || '')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+    }
+
+    function hashStringSeed(str) {
+      let h = 2166136261 >>> 0;
+      const s = String(str || '');
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function jumbleQuestionOptions(q, customSeed = '') {
+      if (!q || !Array.isArray(q.options) || q.options.length !== 4) return q;
+      if (q._optionsJumbled) return q;
+
+      const opts = q.options.map(stripOptionPrefix);
+      const hasPositionalRef = opts.some(o =>
+        /\b(?:both\s*a\s*(?:and|&)\s*b|all\s*of\s*the\s*above|none\s*of\s*the\s*above|a\s*మరియు\s*b|పైవన్నీ|ఏవీ\s*కావు)\b/i.test(o)
+      );
+      if (hasPositionalRef) {
+        return { ...q, options: opts, _optionsJumbled: true };
+      }
+
+      const letters = ['A', 'B', 'C', 'D'];
+      const origAnsIdx = Number.isInteger(q.answerIndex) && q.answerIndex >= 0 && q.answerIndex <= 3 ? q.answerIndex : 0;
+
+      let seed = hashStringSeed(`${q.id || ''}_${q.question || ''}_${customSeed}`);
+      const nextRand = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+
+      const order = [0, 1, 2, 3];
+      for (let i = 3; i > 0; i--) {
+        const j = Math.floor(nextRand() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+
+      if (order.indexOf(origAnsIdx) === 0 && (seed % 3 !== 0)) {
+        const swapWith = 1 + (seed % 3);
+        [order[0], order[swapWith]] = [order[swapWith], order[0]];
+      }
+
+      const newOptions = order.map(oldIdx => opts[oldIdx]);
+      const newAnswerIndex = order.indexOf(origAnsIdx);
+      const newAnsLetter = letters[newAnswerIndex];
+
+      let newExplanation = String(q.explanation || '');
+      if (newExplanation) {
+        newExplanation = newExplanation.replace(
+          /((?:సరైన సమాధానం|Correct Answer|Answer|Ans)\s*[:\-]?\s*\(?)[A-D](\)?)/i,
+          `$1${newAnsLetter}$2`
+        );
+      }
+
+      return {
+        ...q,
+        options: newOptions,
+        answerIndex: newAnswerIndex,
+        explanation: newExplanation,
+        _optionsJumbled: true
+      };
+    }
+
+    function formatSubItemLineHtml(line) {
+      const raw = String(line || '').trim();
+      if (/^(?:జాబితా\s*[-–—]?\s*I\b|list\s*[-–—]?\s*1\b|గ్రంథం\b|రాజ్యాంగ\s*సవరణ\b|జాతర\s*\/?\s*ఉత్సవం\b|అంశం\b|కమిటీ\b|విటమిన్\b|దృగ్విషయం\b)/i.test(raw)) {
+        return `<div class="font-extrabold text-indigo-900 pt-1">${esc(raw)}</div>`;
+      }
+      if (/^(?:జాబితా\s*[-–—]?\s*II\b|list\s*[-–—]?\s*2\b|రచయిత\b|ముఖ్య(?:ాం)?శ(?:ం|ాలు)?\b|జిల్లా\s*&?\s*గిరిజన\s*తెగ\b|సంబంధిత\s*పాలకుడు|రసాయన\s*నామం|శాస్త్రీయ\s*కారణం\b)/i.test(raw)) {
+        return `<div class="font-extrabold text-teal-900 pt-3">${esc(raw)}</div>`;
+      }
+      const leftAlpha = raw.match(/^(\(?[a-dA-D]\s*[\)\.\:\-–—])\s*(.+)$/);
+      if (leftAlpha) {
+        return `<div class="leading-relaxed text-slate-900"><span class="font-extrabold text-indigo-700 mr-1">${esc(leftAlpha[1])}</span>${esc(leftAlpha[2])}</div>`;
+      }
+      const rightNum = raw.match(/^(\(?(?:[1-6]|I{1,3}|IV)\s*[\)\.\:\-–—])\s*(.+)$/i);
+      if (rightNum) {
+        return `<div class="leading-relaxed text-slate-900"><span class="font-extrabold text-teal-700 mr-1">${esc(rightNum[1])}</span>${esc(rightNum[2])}</div>`;
+      }
+      return `<div class="leading-relaxed text-slate-800">${esc(raw)}</div>`;
+    }
+
+    function renderQuestionAndReadyMatchBox(rawQuestionText, questionData = {}) {
+      const qEl = document.getElementById('questionText');
+      const matchBox = document.getElementById('readyMatchTableBox');
+      matchBox.classList.add('hidden');
+      matchBox.innerHTML = '';
+
+      const stem = String(rawQuestionText || '').trim();
+      const leftItems = Array.isArray(questionData.matchingLeftColumn)
+        ? questionData.matchingLeftColumn.map(v => String(v || '').trim()).filter(Boolean)
+        : [];
+      const rightItems = Array.isArray(questionData.matchingRightColumn)
+        ? questionData.matchingRightColumn.map(v => String(v || '').trim()).filter(Boolean)
+        : [];
+
+      // Primary path: render the two source columns exactly as extracted.
+      // Marker styles are intentionally unrestricted: either side may be a-d or 1-4.
+      if (leftItems.length && rightItems.length) {
+        const leftHeader = String(questionData.list1Header || 'జాబితా - I').trim();
+        const rightHeader = String(questionData.list2Header || 'జాబితా - II').trim();
+        const rowCount = Math.max(leftItems.length, rightItems.length);
+        const rows = Array.from({ length: rowCount }, (_, i) => `
+          <tr class="border-t border-slate-200">
+            <td class="w-1/2 border-r border-slate-200 px-3 py-2.5 align-top">${leftItems[i] ? formatSubItemLineHtml(leftItems[i]) : ''}</td>
+            <td class="w-1/2 px-3 py-2.5 align-top">${rightItems[i] ? formatSubItemLineHtml(rightItems[i]) : ''}</td>
+          </tr>`).join('');
+
+        qEl.innerHTML = `<div>${esc(stem)}</div>`;
+        matchBox.innerHTML = `
+          <div class="mt-2.5 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/75">
+            <table class="w-full table-fixed border-collapse text-[13px] sm:text-[14px] font-bold">
+              <thead class="bg-slate-100">
+                <tr>
+                  <th class="w-1/2 border-r border-slate-200 px-3 py-3 text-left text-indigo-900 align-top">${esc(leftHeader)}</th>
+                  <th class="w-1/2 px-3 py-3 text-left text-teal-900 align-top">${esc(rightHeader)}</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`;
+        matchBox.classList.remove('hidden');
+        return;
+      }
+
+      // Fallback for older saved questions that have no structured column arrays.
+      const lines = stem.replace(/\r/g, '\n').split(/\n+/).map(l => l.trim()).filter(Boolean);
+      if (lines.length <= 1) {
+        qEl.innerHTML = esc(stem).replace(/\n/g, '<br>');
+        return;
+      }
+      const mainPrompt = lines[0];
+      const detailLines = lines.slice(1).filter(l => !/^\s*[A-D]\s*[\)\.\:\-]\s*/i.test(l));
+      const detailHtml = detailLines.length ? `
+        <div class="mt-2.5 rounded-2xl border border-slate-200 bg-slate-50/75 px-4 py-3 text-[14px] font-bold text-slate-900 space-y-1.5">
+          ${detailLines.map(formatSubItemLineHtml).join('')}
+        </div>` : '';
+      qEl.innerHTML = `<div>${esc(mainPrompt)}</div>${detailHtml}`;
+    }
+
+    function formatExplanationLinesHtml(rawExplanation, fallbackLine) {
+      const sourceText = String((rawExplanation && rawExplanation.trim()) ? rawExplanation : fallbackLine || '').trim();
+      const lines = sourceText
+        .split(/\r?\n+/)
+        .map(l => l.trim())
+        .filter(Boolean)
+        .filter(l => !/^(?:option\s*[A-D]\s*(?:explanation|breakdown)|ఆప్షన్\s*[A-D]\s*వివరణ)\s*[:\-]?\s*(?:not available|వివరణ లేదు|none|-)?$/i.test(l));
+
+      if (!lines.length) {
+        return `<p>${esc(fallbackLine)}</p>`;
+      }
+      return lines.map(line => `<p class="leading-relaxed">${esc(line)}</p>`).join('');
+    }
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const imported = (Array.isArray(parsed.importedQuestions) ? parsed.importedQuestions : [])
+            .map(q => jumbleQuestionOptions(q, 'imp_v2'));
+          return {
+            questions: imported,
+            importedQuestions: imported,
+            selectedTest: parsed.selectedTest || 'ALL',
+            selectedSubject: parsed.selectedSubject || 'ALL',
+            testPositions: parsed.testPositions && typeof parsed.testPositions === 'object' ? parsed.testPositions : {},
+            searchQuery: '',
+            searchScope: 'all',
+            language: parsed.language || 'original',
+            mode: parsed.mode || 'practice',
+            currentIndex: Number.isInteger(parsed.currentIndex) ? parsed.currentIndex : 0,
+            responses: parsed.responses && typeof parsed.responses === 'object' ? parsed.responses : {},
+            markedReview: parsed.markedReview && typeof parsed.markedReview === 'object' ? parsed.markedReview : {},
+            customApiKey: parsed.customApiKey || ''
+          };
+        }
+      } catch (e) {}
+      return {
+        questions: [],
+        importedQuestions: [],
+        selectedTest: 'ALL',
+        selectedSubject: 'ALL',
+        testPositions: {},
+        searchQuery: '',
+        searchScope: 'all',
+        language: 'original',
+        mode: 'practice',
+        currentIndex: 0,
+        responses: {},
+        markedReview: {},
+        customApiKey: ''
+      };
+    }
+
+    let state = loadPersistedState();
+
+    function getCurrentPositionKey() {
+      return `${state.selectedTest || 'ALL'}::${state.selectedSubject || 'ALL'}`;
+    }
+
+    function recordCurrentTestPosition() {
+      state.testPositions[getCurrentPositionKey()] = state.currentIndex;
+    }
+
+    function restoreTestPosition() {
+      const savedIdx = state.testPositions[getCurrentPositionKey()];
+      state.currentIndex = Number.isInteger(savedIdx) && savedIdx >= 0 ? savedIdx : 0;
+    }
+
+    function savePersistedState() {
+      recordCurrentTestPosition();
+      saveQuestionsToIndexedDB(state.importedQuestions);
+      const baseMeta = {
+        selectedTest: state.selectedTest,
+        selectedSubject: state.selectedSubject,
+        testPositions: state.testPositions,
+        language: state.language,
+        mode: state.mode,
+        currentIndex: state.currentIndex,
+        responses: state.responses,
+        markedReview: state.markedReview,
+        customApiKey: state.customApiKey
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ...baseMeta,
+          importedQuestions: state.importedQuestions
+        }));
+      } catch (e) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            ...baseMeta,
+            importedQuestions: []
+          }));
+        } catch (e2) {}
+      }
+    }
+
+    function getSavedApiKeysList() {
+      const raw = String(state.customApiKey || '');
+      return [...new Set(
+        raw
+          .split(/[\n,;]+/)
+          .map(k => k.trim())
+          .filter(k => k.length >= 10)
+      )];
+    }
+
+    function showQuotaLimitNotification(customMsg) {
+      const banner = document.getElementById('quotaLimitAlertBanner');
+      const txtEl = document.getElementById('quotaLimitAlertText');
+      if (banner && txtEl) {
+        txtEl.textContent = customMsg || '⚠️ API Key Free Limit అయిపోయింది! కొత్త API Key పేస్ట్ చేయండి లేదా 1 నిమిషం తర్వాత ప్రయత్నించండి.';
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function updateApiKeyButtonUI() {
+      const btn = document.getElementById('apiKeyTopBtn');
+      const sub = document.getElementById('subHeaderInfo');
+      const countText = document.getElementById('savedKeysCountText');
+      const keys = getSavedApiKeysList();
+      if (countText) {
+        if (keys.length > 0) {
+          countText.textContent = `✓ ${keys.length} API Key(s) Saved`;
+          countText.className = 'text-[11px] font-bold text-emerald-700';
+        } else {
+          countText.textContent = '0 Keys Saved';
+          countText.className = 'text-[11px] font-bold text-amber-700';
+        }
+      }
+      if (keys.length > 0) {
+        btn.textContent = `🔑 AI Active (${keys.length} Key${keys.length > 1 ? 's' : ''}) ✓`;
+        btn.className = 'w-full text-left px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-700 text-xs font-extrabold';
+        sub.textContent = `${state.questions.length} Questions Ready • ${keys.length} AI Key(s) Active ✓`;
+      } else {
+        btn.textContent = '🔑 API Key';
+        btn.className = 'w-full text-left px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-bold';
+        sub.textContent = `${state.questions.length} Questions Ready • Add API Key to Upload`;
+      }
+    }
+
+    function syncDropdowns() {
+      const testSel = document.getElementById('testSelect');
+      const tests = [...new Set(state.questions.map(q => q.testName))];
+      testSel.innerHTML = `<option value="ALL">All Tests (${state.questions.length})</option>` +
+        tests.map(t => {
+          const cnt = state.questions.filter(q => q.testName === t).length;
+          return `<option value="${esc(t)}">${esc(t)} (${cnt})</option>`;
+        }).join('');
+      if (state.selectedTest !== 'ALL' && !tests.includes(state.selectedTest)) {
+        state.selectedTest = 'ALL';
+      }
+      testSel.value = state.selectedTest;
+
+      const subSel = document.getElementById('subjectSelect');
+      const basePool = state.selectedTest === 'ALL'
+        ? state.questions
+        : state.questions.filter(q => q.testName === state.selectedTest);
+      const subjects = [...new Set(basePool.map(q => q.subject))];
+      subSel.innerHTML = `<option value="ALL">All Subjects (${basePool.length})</option>` +
+        subjects.map(s => {
+          const cnt = basePool.filter(q => q.subject === s).length;
+          return `<option value="${esc(s)}">${esc(s)} (${cnt})</option>`;
+        }).join('');
+      if (state.selectedSubject !== 'ALL' && !subjects.includes(state.selectedSubject)) {
+        state.selectedSubject = 'ALL';
+      }
+      subSel.value = state.selectedSubject;
+    }
+
+    function getFilteredQuestions() {
+      let list = state.questions;
+      if (state.selectedTest !== 'ALL') {
+        list = list.filter(q => q.testName === state.selectedTest);
+      }
+      if (state.selectedSubject !== 'ALL') {
+        list = list.filter(q => q.subject === state.selectedSubject);
+      }
+      const query = state.searchQuery.trim().toLowerCase();
+      if (query) {
+        list = list.filter(q => {
+          if (state.searchScope === 'question') return q.question.toLowerCase().includes(query);
+          if (state.searchScope === 'subject') return q.subject.toLowerCase().includes(query);
+          if (state.searchScope === 'test') return q.testName.toLowerCase().includes(query);
+          return (
+            q.question.toLowerCase().includes(query) ||
+            q.subject.toLowerCase().includes(query) ||
+            q.testName.toLowerCase().includes(query) ||
+            q.options.some(o => o.toLowerCase().includes(query))
+          );
+        });
+      }
+      return list;
+    }
+
+    async function translateText(text, targetLang) {
+      if (!text || targetLang === 'original') return text;
+      const cacheKey = `${targetLang}::${text}`;
+      if (translationCache[cacheKey]) return translationCache[cacheKey];
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const translated = (data[0] || []).map(item => item[0]).join('');
+        if (translated) {
+          translationCache[cacheKey] = translated;
+          return translated;
+        }
+      } catch (e) {}
+      return text;
+    }
+
+    async function getLocalizedQuestion(q) {
+      if (state.language === 'original') return q;
+
+      // Translate every visible part of Match-the-Following, not only the question stem/options.
+      // Keep the original arrays and values unchanged in storage; this is display-only translation.
+      const leftSource = Array.isArray(q.matchingLeftColumn) ? q.matchingLeftColumn : [];
+      const rightSource = Array.isArray(q.matchingRightColumn) ? q.matchingRightColumn : [];
+
+      const [
+        question,
+        ...translatedParts
+      ] = await Promise.all([
+        translateText(q.question, state.language),
+        ...q.options.map(opt => translateText(opt, state.language)),
+        ...leftSource.map(item => translateText(item, state.language)),
+        ...rightSource.map(item => translateText(item, state.language)),
+        translateText(q.list1Header || 'జాబితా - I', state.language),
+        translateText(q.list2Header || 'జాబితా - II', state.language),
+        translateText(q.explanation, state.language)
+      ]);
+
+      const optionCount = q.options.length;
+      const leftCount = leftSource.length;
+      const rightCount = rightSource.length;
+
+      const options = translatedParts.slice(0, optionCount);
+      const matchingLeftColumn = translatedParts.slice(optionCount, optionCount + leftCount);
+      const matchingRightColumn = translatedParts.slice(optionCount + leftCount, optionCount + leftCount + rightCount);
+      const list1Header = translatedParts[optionCount + leftCount + rightCount];
+      const list2Header = translatedParts[optionCount + leftCount + rightCount + 1];
+      const explanation = translatedParts[optionCount + leftCount + rightCount + 2];
+
+      return {
+        ...q,
+        question,
+        options,
+        matchingLeftColumn,
+        matchingRightColumn,
+        list1Header,
+        list2Header,
+        explanation
+      };
+    }
+
+    function updateProgressAndPalette(filtered) {
+      let attempted = 0, correct = 0, incorrect = 0;
+      filtered.forEach(q => {
+        const chosen = state.responses[q.id];
+        if (chosen !== undefined && chosen !== null) {
+          attempted++;
+          if (chosen === q.answerIndex) correct++;
+          else incorrect++;
+        }
+      });
+      document.getElementById('statAttempted').textContent = attempted;
+      document.getElementById('statCorrect').textContent = correct;
+      document.getElementById('statIncorrect').textContent = incorrect;
+      document.getElementById('paletteTotalText').textContent = `${filtered.length} Questions`;
+
+      const grid = document.getElementById('paletteGrid');
+      grid.innerHTML = filtered.map((q, idx) => {
+        const chosen = state.responses[q.id];
+        const isCurrent = idx === state.currentIndex;
+        const isReview = !!state.markedReview[q.id];
+        let cls = 'bg-slate-50 border-slate-200 text-slate-700';
+        if (chosen !== undefined && chosen !== null) {
+          if (state.mode === 'exam') {
+            cls = 'bg-indigo-600 border-indigo-600 text-white';
+          } else if (chosen === q.answerIndex) {
+            cls = 'bg-emerald-500 border-emerald-500 text-white';
+          } else {
+            cls = 'bg-rose-500 border-rose-500 text-white';
+          }
+        } else if (isReview) {
+          cls = 'bg-amber-200 border-amber-400 text-amber-900';
+        }
+        const ring = isCurrent ? 'ring-2 ring-indigo-600 ring-offset-1' : '';
+        return `<button type="button" data-idx="${idx}" class="palette-btn ${cls} ${ring}">${idx + 1}</button>`;
+      }).join('');
+
+      grid.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.currentIndex = Number(btn.dataset.idx);
+          savePersistedState();
+          render();
+        });
+      });
+    }
+
+    async function render() {
+      updateApiKeyButtonUI();
+      syncDropdowns();
+      const filtered = getFilteredQuestions();
+
+      const searchCountEl = document.getElementById('searchCountText');
+      if (searchCountEl) {
+        if (state.searchQuery.trim()) {
+          searchCountEl.textContent = `Showing ${filtered.length} matching questions`;
+        } else {
+          searchCountEl.textContent = '';
+        }
+      }
+
+      if (filtered.length === 0) {
+        document.getElementById('qNumberBadge').textContent = 'Question 0';
+        document.getElementById('qTestBadge').textContent = 'Empty • Upload PDF';
+        document.getElementById('questionText').textContent = 'ప్రశ్నలు లేవు. పైన "+ Upload PDF" లేదా "📷 Camera Mock" నొక్కి మీ ప్రశ్నలు అప్‌లోడ్ చేయండి.';
+        document.getElementById('readyMatchTableBox').classList.add('hidden');
+        document.getElementById('optionsContainer').innerHTML = '';
+        document.getElementById('explanationBox').classList.add('hidden');
+        document.getElementById('qCounterText').textContent = '0 / 0';
+        document.getElementById('prevBtn').disabled = true;
+        document.getElementById('nextBtn').disabled = true;
+        updateProgressAndPalette([]);
+        return;
+      }
+
+      if (state.currentIndex >= filtered.length) state.currentIndex = filtered.length - 1;
+      if (state.currentIndex < 0) state.currentIndex = 0;
+      recordCurrentTestPosition();
+
+      const rawQ = filtered[state.currentIndex];
+      const q = await getLocalizedQuestion(rawQ);
+      const chosen = state.responses[rawQ.id];
+      const hasAnswered = chosen !== undefined && chosen !== null;
+      const isMarked = !!state.markedReview[rawQ.id];
+
+      document.getElementById('qNumberBadge').textContent = `Question ${state.currentIndex + 1}`;
+      document.getElementById('qTestBadge').textContent = `${rawQ.testName} • ${rawQ.subject}`;
+      renderQuestionAndReadyMatchBox(q.question, q);
+      document.getElementById('qCounterText').textContent = `${state.currentIndex + 1} / ${filtered.length}`;
+      document.getElementById('prevBtn').disabled = state.currentIndex === 0;
+      document.getElementById('nextBtn').disabled = state.currentIndex === filtered.length - 1;
+
+      const revBtn = document.getElementById('reviewMarkBtn');
+      revBtn.textContent = isMarked ? '★ Marked Review' : '☆ Review';
+      revBtn.className = isMarked
+        ? 'px-2.5 py-1 rounded-lg border border-amber-400 bg-amber-300 text-amber-950 text-[11px] font-extrabold shrink-0'
+        : 'px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-[11px] font-bold shrink-0';
+
+      const letters = ['A', 'B', 'C', 'D'];
+      const optContainer = document.getElementById('optionsContainer');
+      optContainer.innerHTML = q.options.map((optText, idx) => {
+        const cleanOpt = stripOptionPrefix(optText);
+        let cardCls = 'border-slate-200 bg-white hover:border-indigo-300';
+        let badgeCls = 'bg-slate-100 text-slate-700';
+
+        if (hasAnswered) {
+          if (state.mode === 'exam') {
+            if (chosen === idx) {
+              cardCls = 'border-indigo-600 bg-indigo-50/70';
+              badgeCls = 'bg-indigo-600 text-white';
+            }
+          } else {
+            if (idx === rawQ.answerIndex) {
+              cardCls = 'border-emerald-500 bg-emerald-50/80';
+              badgeCls = 'bg-emerald-600 text-white';
+            } else if (chosen === idx) {
+              cardCls = 'border-rose-500 bg-rose-50/80';
+              badgeCls = 'bg-rose-600 text-white';
+            }
+          }
+        }
+
+        return `
+          <button type="button" data-opt="${idx}" class="option-card w-full text-left p-3 rounded-2xl border-2 flex items-start gap-3 ${cardCls}">
+            <span class="w-7 h-7 rounded-xl text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${badgeCls}">${letters[idx]}</span>
+            <span class="text-sm font-semibold text-slate-800 leading-snug">${esc(cleanOpt)}</span>
+          </button>
+        `;
+      }).join('');
+
+      optContainer.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.responses[rawQ.id] = Number(btn.dataset.opt);
+          savePersistedState();
+          render();
+        });
+      });
+
+      const expBox = document.getElementById('explanationBox');
+      if (hasAnswered && state.mode === 'practice') {
+        expBox.classList.remove('hidden');
+        const ansLetter = letters[rawQ.answerIndex];
+        const ansClean = stripOptionPrefix(q.options[rawQ.answerIndex]);
+        document.getElementById('correctAnsBadge').textContent = `Ans: ${ansLetter}`;
+        document.getElementById('explanationText').innerHTML = formatExplanationLinesHtml(
+          q.explanation,
+          `సరైన సమాధానం: ${ansLetter}) ${ansClean}`
+        );
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      updateProgressAndPalette(filtered);
+    }
+
+    function parseJsonFromGeminiResponse(rawText) {
+      const cleaned = String(rawText || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+      const objStart = cleaned.indexOf('{');
+      const arrStart = cleaned.indexOf('[');
+      if (objStart !== -1 && (arrStart === -1 || objStart < arrStart)) {
+        const objEnd = cleaned.lastIndexOf('}');
+        if (objEnd > objStart) return JSON.parse(cleaned.slice(objStart, objEnd + 1));
+      }
+      if (arrStart !== -1) {
+        const arrEnd = cleaned.lastIndexOf(']');
+        if (arrEnd > arrStart) return JSON.parse(cleaned.slice(arrStart, arrEnd + 1));
+      }
+      return JSON.parse(cleaned);
+    }
+
+    function isMatchingStemText(qStr) {
+      return /(?:జతపరచండి|జతపరుచుము|కలపండి|జాబితా\s*[-–—]?\s*I|match\s+the\s+following)/i.test(String(qStr || ''));
+    }
+
+    function assembleExtractedQuestionText(item) {
+      const qText = String(item.question || '').trim();
+      const leftCols = Array.isArray(item.matchingLeftColumn)
+        ? item.matchingLeftColumn.map(s => String(s || '').trim()).filter(Boolean)
+        : [];
+      const rightCols = Array.isArray(item.matchingRightColumn)
+        ? item.matchingRightColumn.map(s => String(s || '').trim()).filter(Boolean)
+        : [];
+
+      // When Gemini has returned structured columns, keep the stem separate.
+      // Do not flatten the table into one text block and try to reconstruct it.
+      if (leftCols.length || rightCols.length) {
+        const stemLines = qText.split(/\r?\n+/).map(l => l.trim()).filter(Boolean)
+          .filter(l => !/^(?:H[12]\s*:|జాబితా\s*[-–—]?\s*I{1,2}\b|list\s*[-–—]?\s*[12]\b)/i.test(l))
+          .filter(l => !/^(?:\(?[a-dA-D]\s*[\)\.\:\-–—]|\(?[1-6]\s*[\)\.\:\-–—])/.test(l));
+        return stemLines.join('\n') || qText.split(/\r?\n/)[0] || qText;
+      }
+      return qText;
+    }
+
+    function needsStrongMatchingAiPass(item) {
+      const assembled = assembleExtractedQuestionText(item);
+      if (!isMatchingStemText(assembled)) return false;
+      const left = Array.isArray(item.matchingLeftColumn) ? item.matchingLeftColumn.filter(v => String(v || '').trim()) : [];
+      const right = Array.isArray(item.matchingRightColumn) ? item.matchingRightColumn.filter(v => String(v || '').trim()) : [];
+      // Validate by actual rows in each physical column, never by whether markers are letters or numbers.
+      return left.length < 4 || right.length < 4;
+    }
+
+    const questionExtractionSchema = {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          questionNumber: { type: "INTEGER" },
+          subject: { type: "STRING" },
+          question: { type: "STRING" },
+          list1Header: { type: "STRING" },
+          matchingLeftColumn: { type: "ARRAY", items: { type: "STRING" } },
+          list2Header: { type: "STRING" },
+          matchingRightColumn: { type: "ARRAY", items: { type: "STRING" } },
+          options: { type: "ARRAY", items: { type: "STRING" } },
+          answerIndex: { type: "INTEGER" },
+          explanation: { type: "STRING" }
+        },
+        required: ["questionNumber", "question", "options", "answerIndex", "explanation"]
+      }
+    };
+
+    function mergeUniqueQuestions(existingList, incomingList) {
+      const seen = new Set();
+      const merged = [];
+      [...existingList, ...incomingList].forEach(item => {
+        if (!item || !item.question) return;
+        const firstLine = String(item.question).split(/\r?\n/)[0].trim();
+        const numMatch = firstLine.match(/^(?:Q(?:uestion)?\s*)?(\d{1,4})\s*[\.\)\:]/i);
+        const qNumPrefix = Number.isInteger(item._qNum) ? `q${item._qNum}::` : (numMatch ? `q${numMatch[1]}::` : '');
+        const key = `${qNumPrefix}${normalizeQuestionKey(firstLine)}`;
+        if (key && seen.has(key)) return;
+        if (key) seen.add(key);
+        merged.push(item);
+      });
+      merged.sort((a, b) => (a._qNum || 0) - (b._qNum || 0));
+      return merged;
+    }
+
+    function normalizeExtractedItems(rawItems, testName, seedTag) {
+      return rawItems.map((item, idx) => {
+        const opts = Array.isArray(item.options) && item.options.length >= 4
+          ? item.options.slice(0, 4).map(stripOptionPrefix)
+          : ['Option A', 'Option B', 'Option C', 'Option D'];
+        const ansIdx = Number.isInteger(item.answerIndex) && item.answerIndex >= 0 && item.answerIndex <= 3
+          ? item.answerIndex : 0;
+        const letters = ['A', 'B', 'C', 'D'];
+        return jumbleQuestionOptions({
+          id: `pdf_${Date.now()}_${seedTag}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          testName,
+          subject: item.subject || 'Imported PDF Questions',
+          question: assembleExtractedQuestionText(item),
+          list1Header: String(item.list1Header || 'జాబితా - I'),
+          matchingLeftColumn: Array.isArray(item.matchingLeftColumn) ? item.matchingLeftColumn.map(v => String(v || '').trim()).filter(Boolean) : [],
+          list2Header: String(item.list2Header || 'జాబితా - II'),
+          matchingRightColumn: Array.isArray(item.matchingRightColumn) ? item.matchingRightColumn.map(v => String(v || '').trim()).filter(Boolean) : [],
+          options: opts,
+          answerIndex: ansIdx,
+          explanation: String(item.explanation || `సరైన సమాధానం: ${letters[ansIdx]}) ${opts[ansIdx]}`),
+          _qNum: Number.isInteger(item.questionNumber) ? item.questionNumber : (idx + 1)
+        }, `${seedTag}_${idx}`);
+      });
+    }
+
+    const cachedFastModelsByKey = {};
+    const cachedStrongModelsByKey = {};
+
+    async function fetchAvailableModelsForKey(apiKey) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        const errMsg = errJson?.error?.message || `HTTP ${res.status}`;
+        throw new Error(errMsg);
+      }
+      const data = await res.json();
+      return (data.models || [])
+        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => String(m.name || '').replace(/^models\//, ''))
+        .filter(name => /gemini/i.test(name) && !/image|tts|audio|embedding|vision|live|3\.7/i.test(name));
+    }
+
+    async function getFastModelsForKey(apiKey) {
+      if (cachedFastModelsByKey[apiKey] && cachedFastModelsByKey[apiKey].length) {
+        return cachedFastModelsByKey[apiKey];
+      }
+      const valid = await fetchAvailableModelsForKey(apiKey);
+      const flashList = valid.filter(n => /flash|lite|hydrogen/i.test(n));
+      const preferredOrder = [
+        'gemini-2.5-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-3-flash-preview'
+      ];
+      const prioritized = preferredOrder.filter(p => flashList.includes(p));
+      const others = flashList.filter(v => !prioritized.includes(v));
+      const top = [...new Set([...prioritized, ...others, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'])].slice(0, 3);
+      cachedFastModelsByKey[apiKey] = top;
+      return top;
+    }
+
+    async function getStrongModelsForKey(apiKey) {
+      if (cachedStrongModelsByKey[apiKey] && cachedStrongModelsByKey[apiKey].length) {
+        return cachedStrongModelsByKey[apiKey];
+      }
+      const valid = await fetchAvailableModelsForKey(apiKey);
+      const nonLiteFlash = valid.filter(n => /flash/i.test(n) && !/lite|hydrogen/i.test(n));
+      const preferredOrder = [
+        'gemini-2.5-flash',
+        'gemini-3-flash-preview'
+      ];
+      const prioritized = preferredOrder.filter(p => nonLiteFlash.includes(p));
+      const others = nonLiteFlash.filter(v => !prioritized.includes(v));
+      const top = [...new Set([...prioritized, ...others, 'gemini-2.5-flash'])].slice(0, 2);
+      cachedStrongModelsByKey[apiKey] = top;
+      return top;
+    }
+
+    function applyThinkingConfig(genConfig, modelName, isStrong) {
+      const m = String(modelName || '').toLowerCase();
+      if (m.includes('2.5-flash') || m.includes('2.5-pro') || m.includes('3-')) {
+        genConfig.thinkingConfig = { thinkingBudget: isStrong ? 1024 : 0 };
+      }
+    }
+
+    function classifyApiKeyError(status, message) {
+      const msg = String(message || '').toLowerCase();
+      if (status === 429 || msg.includes('quota') || msg.includes('rate limit') || msg.includes('resource_exhausted')) {
+        return 'Quota/Limit అయిపోయింది (429 Rate Limit)';
+      }
+      if (
+        status === 401 ||
+        status === 403 ||
+        msg.includes('api key expired') ||
+        msg.includes('api_key_invalid') ||
+        msg.includes('api key not valid') ||
+        msg.includes('permission_denied')
+      ) {
+        return `API Key Invalid/Denied: ${message || status}`;
+      }
+      return `API Error (${status || 'Check'}): ${message || 'Unknown error'}`;
+    }
+
+    async function validateSavedApiKeysUI() {
+      const box = document.getElementById('keyValidationResults');
+      const keys = getSavedApiKeysList();
+      if (!box) return;
+      if (!keys.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="text-indigo-700 animate-pulse">🔍 ${keys.length} API Key(s) టెస్ట్ చేస్తోంది...</div>`;
+
+      const results = await Promise.all(keys.map(async (key, idx) => {
+        const label = `Key #${idx + 1} (${key.slice(0, 6)}...${key.slice(-4)})`;
+        try {
+          const models = await getFastModelsForKey(key);
+          return `<div class="text-emerald-700">✅ ${esc(label)}: Active! (${esc(models[0] || 'Ready')})</div>`;
+        } catch (err) {
+          const reason = classifyApiKeyError(400, err.message);
+          return `<div class="text-rose-600">❌ ${esc(label)}: ${esc(reason)}</div>`;
+        }
+      }));
+
+      box.innerHTML = results.join('');
+    }
+
+    const sleepMs = (ms) => new Promise(r => setTimeout(r, ms));
+    const keyCooldownUntil = {};
+
+    async function callGeminiWithKeyRotation({ parts, schema, startKeyIndex = 0, timeoutMs = 85000, mode = 'fast', onLog }) {
+      const keys = getSavedApiKeysList();
+      if (!keys.length) {
+        throw new Error('No API Keys saved');
+      }
+
+      const isStrong = mode === 'strong';
+      let lastErrorDetail = '';
+      for (let round = 1; round <= 2; round++) {
+        let hitRateLimitOnAll = false;
+        for (let offset = 0; offset < keys.length; offset++) {
+          if (cancelUploadRequested) return null;
+          const kIdx = (startKeyIndex + offset) % keys.length;
+          const currentKey = keys[kIdx];
+          if (keyCooldownUntil[currentKey] && Date.now() < keyCooldownUntil[currentKey]) {
+            hitRateLimitOnAll = true;
+            continue;
+          }
+          const keyLabel = `Key #${kIdx + 1} (${currentKey.slice(0, 6)}...${currentKey.slice(-4)})`;
+
+          let models = [];
+          try {
+            models = isStrong
+              ? await getStrongModelsForKey(currentKey)
+              : await getFastModelsForKey(currentKey);
+          } catch (keyErr) {
+            const reason = classifyApiKeyError(400, keyErr.message);
+            lastErrorDetail = `${keyLabel}: ${reason}`;
+            if (onLog) onLog(`❌ ${keyLabel} పనిచేయడం లేదు (${reason})!`);
+            continue;
+          }
+
+          for (const model of models) {
+            if (cancelUploadRequested) return null;
+            const controller = new AbortController();
+            activeUploadAbortControllers.add(controller);
+            const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+              const genConfig = {
+                temperature: 0.1,
+                maxOutputTokens: 65536
+              };
+              applyThinkingConfig(genConfig, model, isStrong);
+              if (schema) {
+                genConfig.responseMimeType = "application/json";
+                genConfig.responseSchema = schema;
+              }
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(currentKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: controller.signal,
+                body: JSON.stringify({
+                  contents: [{ parts }],
+                  generationConfig: genConfig
+                })
+              });
+              clearTimeout(timeoutId);
+              activeUploadAbortControllers.delete(controller);
+
+              if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                const errMsg = errData?.error?.message || `HTTP ${res.status}`;
+                if (res.status === 400 && /thinking/i.test(errMsg)) {
+                  delete genConfig.thinkingConfig;
+                  const retryCtrl = new AbortController();
+                  activeUploadAbortControllers.add(retryCtrl);
+                  const retryRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(currentKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: retryCtrl.signal,
+                    body: JSON.stringify({
+                      contents: [{ parts }],
+                      generationConfig: genConfig
+                    })
+                  });
+                  activeUploadAbortControllers.delete(retryCtrl);
+                  if (retryRes.ok) {
+                    const retryData = await retryRes.json();
+                    const retryTxt = retryData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    return { parsed: parseJsonFromGeminiResponse(retryTxt), keyLabel, model };
+                  }
+                }
+                const reason = classifyApiKeyError(res.status, errMsg);
+                lastErrorDetail = `${keyLabel} [${model}]: ${reason}`;
+                if (res.status === 429) {
+                  hitRateLimitOnAll = true;
+                  keyCooldownUntil[currentKey] = Date.now() + 18000;
+                  if (onLog) onLog(`⏳ ${keyLabel} (${model}) కోటా నిండింది → తర్వాతి Key కి మారుతోంది...`);
+                  break;
+                }
+                if (res.status === 401 || res.status === 403) {
+                  if (onLog) onLog(`⚠️ ${keyLabel} → ${reason}!`);
+                  break;
+                }
+                if (res.status === 503) {
+                  await sleepMs(1000);
+                  continue;
+                }
+                continue;
+              }
+
+              const data = await res.json();
+              const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              return { parsed: parseJsonFromGeminiResponse(txt), keyLabel, model };
+            } catch (e) {
+              clearTimeout(timeoutId);
+              activeUploadAbortControllers.delete(controller);
+              if (cancelUploadRequested) return null;
+              const msg = e.name === 'AbortError' ? `Timeout (${Math.round(timeoutMs / 1000)}s)` : e.message;
+              lastErrorDetail = `${keyLabel} [${model}]: ${msg}`;
+            }
+          }
+        }
+        if (hitRateLimitOnAll && round === 1 && !cancelUploadRequested) {
+          if (onLog) onLog(`⏳ Free Tier Rate Limit కోసం 15 సెకన్లు ఆగి మళ్ళీ కొనసాగిస్తోంది...`);
+          await sleepMs(15000);
+        } else {
+          break;
+        }
+      }
+      if (/429|quota|rate limit/i.test(lastErrorDetail)) {
+        showQuotaLimitNotification('⚠️ మీ API Key(s) Free Limit అయిపోయింది! కొత్త Key పేస్ట్ చేయండి లేదా 1 నిమిషం తర్వాత ప్రయత్నించండి.');
+      }
+      throw new Error(lastErrorDetail || 'All saved API keys failed or exceeded quota.');
+    }
+
+    async function renderPdfPageToCleanJpeg(pdfDoc, pageNum, scaleVal = 1.45, qualityVal = 0.82) {
+      const page = await pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: scaleVal });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      const dataUrl = canvas.toDataURL('image/jpeg', qualityVal);
+      canvas.width = 0;
+      canvas.height = 0;
+      return {
+        pageNum,
+        data: dataUrl.split(',')[1] || ''
+      };
+    }
+
+    async function callGeminiPlainTextWithRotation({ parts, startKeyIndex = 0, timeoutMs = 90000, onLog }) {
+      const keys = getSavedApiKeysList();
+      if (!keys.length) throw new Error('No API Keys saved');
+      for (let offset = 0; offset < keys.length; offset++) {
+        if (cancelUploadRequested) return null;
+        const kIdx = (startKeyIndex + offset) % keys.length;
+        const currentKey = keys[kIdx];
+        if (keyCooldownUntil[currentKey] && Date.now() < keyCooldownUntil[currentKey]) continue;
+        let models = [];
+        try {
+          models = await getStrongModelsForKey(currentKey);
+        } catch (e) {
+          continue;
+        }
+        for (const model of models) {
+          if (cancelUploadRequested) return null;
+          const controller = new AbortController();
+          activeUploadAbortControllers.add(controller);
+          const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(currentKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: { temperature: 0.1, maxOutputTokens: 16384 }
+              })
+            });
+            clearTimeout(timeoutId);
+            activeUploadAbortControllers.delete(controller);
+            if (!res.ok) {
+              if (res.status === 429) {
+                keyCooldownUntil[currentKey] = Date.now() + 15000;
+                break;
+              }
+              continue;
+            }
+            const data = await res.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (txt.trim()) return { text: txt, model };
+          } catch (e) {
+            clearTimeout(timeoutId);
+            activeUploadAbortControllers.delete(controller);
+            if (cancelUploadRequested) return null;
+          }
+        }
+      }
+      return null;
+    }
+
+    async function solveMatchingQuestionsWithStrongAI(pdfDoc, rawItems, batchStartPage, batchEndPage, startKeyIdx, onLog) {
+      if (!Array.isArray(rawItems) || cancelUploadRequested) return rawItems;
+      const brokenItems = rawItems.filter(needsStrongMatchingAiPass);
+      if (!brokenItems.length) return rawItems;
+
+      const targetNums = brokenItems
+        .map(it => it.questionNumber)
+        .filter(n => Number.isInteger(n));
+      if (onLog) {
+        onLog(`🧠 జతపరచండి Q(${targetNums.join(', ')}) కోసం Full HD Vision OCR రన్ అవుతోంది...`);
+      }
+
+      const fullHdImages = [];
+      for (let p = batchStartPage; p <= batchEndPage; p++) {
+        if (cancelUploadRequested) return rawItems;
+        const hdImg = await renderPdfPageToCleanJpeg(pdfDoc, p, 1.85, 0.88);
+        if (hdImg && hdImg.data) fullHdImages.push(hdImg);
+      }
+
+      const targetSummary = brokenItems
+        .map(it => `Q${it.questionNumber || '?'}: ${String(it.question || '').split(/\r?\n/)[0]}`)
+        .join('\n');
+
+      const plainPrompt = `Look closely at the two-column matching tables in these full page images (Pages ${batchStartPage}–${batchEndPage}) for these questions:
+${targetSummary}
+
+For EACH question listed above, transcribe the COMPLETE table in clean Telugu using this EXACT plain-text format (no markdown, no JSON):
+
+=== Q<questionNumber> ===
+H1: <exact left column heading>
+<copy every left-column item exactly, preserving its printed marker and order>
+H2: <exact right column heading>
+<copy every right-column item exactly, preserving its printed marker and order>
+
+The left and right columns may use either letters or numbers. Do not impose a marker style. Do not swap the columns. Include every visible row.`;
+
+      const parts = [{ text: plainPrompt }];
+      fullHdImages.forEach(img => {
+        parts.push({ inlineData: { mimeType: 'image/jpeg', data: img.data } });
+      });
+
+      const resObj = await callGeminiPlainTextWithRotation({
+        parts,
+        startKeyIndex: startKeyIdx,
+        timeoutMs: 90000,
+        onLog
+      });
+      if (!resObj || !resObj.text) return rawItems;
+
+      const blocks = resObj.text.split(/===\s*Q(\d+)\s*===/i);
+      const parsedMap = {};
+      for (let i = 1; i < blocks.length; i += 2) {
+        const qNum = Number(blocks[i]);
+        const body = String(blocks[i + 1] || '');
+        const bodyLines = body.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const h1Index = bodyLines.findIndex(l => /^H1\s*:/i.test(l));
+        const h2Index = bodyLines.findIndex(l => /^H2\s*:/i.test(l));
+        const h1Match = h1Index >= 0 ? bodyLines[h1Index].match(/^H1\s*:\s*(.*)$/i) : null;
+        const h2Match = h2Index >= 0 ? bodyLines[h2Index].match(/^H2\s*:\s*(.*)$/i) : null;
+        const itemPattern = /^(?:\(?[a-zA-Z]\s*[\)\.\:\-–—]|\(?[1-9]\s*[\)\.\:\-–—]|\(?[ivxlcdm]+\s*[\)\.\:\-–—])/i;
+        const leftLines = h1Index >= 0 && h2Index > h1Index
+          ? bodyLines.slice(h1Index + 1, h2Index).filter(l => itemPattern.test(l))
+          : [];
+        const rightLines = h2Index >= 0
+          ? bodyLines.slice(h2Index + 1).filter(l => itemPattern.test(l))
+          : [];
+        if (leftLines.length >= 1 && rightLines.length >= 1) {
+          parsedMap[qNum] = {
+            h1: h1Match ? h1Match[1].trim() : '',
+            leftLines,
+            h2: h2Match ? h2Match[1].trim() : '',
+            rightLines
+          };
+        }
+      }
+
+      if (Object.keys(parsedMap).length > 0 && onLog) {
+        onLog(`✨ జతపరచండి ఎడమ & కుడి జాబితాలు పూర్తిగా వచ్చాయి (${resObj.model})!`);
+      }
+
+      return rawItems.map(it => {
+        if (!needsStrongMatchingAiPass(it)) return it;
+        const found = parsedMap[Number(it.questionNumber)] ||
+          (Object.keys(parsedMap).length === 1 && brokenItems.length === 1 ? Object.values(parsedMap)[0] : null);
+        if (!found) return it;
+        return {
+          ...it,
+          list1Header: found.h1 || it.list1Header || 'జాబితా - I',
+          matchingLeftColumn: found.leftLines.length ? found.leftLines : it.matchingLeftColumn,
+          list2Header: found.h2 || it.list2Header || 'జాబితా - II',
+          matchingRightColumn: found.rightLines.length ? found.rightLines : it.matchingRightColumn
+        };
+      });
+    }
+
+    async function handleMultiFileUpload(files) {
+      if (!files || !files.length) return;
+      cancelUploadRequested = false;
+
+      const progBox = document.getElementById('importProgressBox');
+      const progLabel = document.getElementById('importProgressLabel');
+      const progPct = document.getElementById('importProgressPct');
+      const progBar = document.getElementById('importProgressBar');
+      const liveLogEl = document.getElementById('importLiveLog');
+      liveLogEl.innerHTML = '';
+      setImportDetailsExpanded(false);
+
+      const appendLiveLog = (msg) => {
+        const row = document.createElement('div');
+        row.textContent = msg;
+        liveLogEl.appendChild(row);
+        liveLogEl.scrollTop = liveLogEl.scrollHeight;
+      };
+
+      const updateProg = (pct, label) => {
+        progBox.classList.remove('hidden');
+        progLabel.textContent = label;
+        progPct.textContent = `${pct}%`;
+        progBar.style.width = `${pct}%`;
+      };
+
+      const wasEmpty = state.questions.length === 0;
+      const fileList = Array.from(files);
+      let totalAdded = 0;
+
+      for (let fIdx = 0; fIdx < fileList.length; fIdx++) {
+        if (cancelUploadRequested) break;
+        const file = fileList[fIdx];
+        const baseCleanName = file.name.replace(/\.[^/.]+$/, '');
+        const testName = `PDF Test: ${baseCleanName}`;
+        updateProg(6, `Reading ${file.name}...`);
+
+        if (file.name.toLowerCase().endsWith('.json')) {
+          try {
+            const parsed = JSON.parse(await file.text());
+            if (Array.isArray(parsed)) {
+              const norm = normalizeExtractedItems(parsed, testName, `json_${fIdx}`);
+              state.importedQuestions = [
+                ...state.importedQuestions.filter(q => q.testName !== testName),
+                ...norm
+              ];
+              state.questions = [...state.importedQuestions];
+              totalAdded += norm.length;
+              savePersistedState();
+              syncDropdowns();
+              if (wasEmpty && fIdx === 0 && norm.length > 0) {
+                state.selectedTest = testName;
+                restoreTestPosition();
+                render();
+              }
+            }
+          } catch (e) {}
+        } else if (file.name.toLowerCase().endsWith('.pdf')) {
+          const keys = getSavedApiKeysList();
+          if (!keys.length) {
+            document.getElementById('apiKeyPanel').classList.remove('hidden');
+            updateProg(100, '⚠️ Please paste and save your Gemini API Key(s) first!');
+            setTimeout(() => progBox.classList.add('hidden'), 4000);
+            return;
+          }
+
+          if (typeof pdfjsLib === 'undefined') {
+            updateProg(100, '⚠️ PDF.js library not loaded. Refresh page.');
+            return;
+          }
+
+          const pdfBytes = await file.arrayBuffer();
+          const pdfDoc = await pdfjsLib.getDocument({ data: pdfBytes, disableWorker: true }).promise;
+          const numPages = pdfDoc.numPages || 1;
+          const pagesPerBatch = 5;
+          const pageBatches = [];
+          for (let pStart = 1; pStart <= numPages; pStart += pagesPerBatch) {
+            pageBatches.push({ startPage: pStart, endPage: Math.min(numPages, pStart + pagesPerBatch - 1) });
+          }
+
+          const concurrency = Math.min(5, Math.max(1, keys.length), pageBatches.length);
+          appendLiveLog(`🚀 మొత్తం ${numPages} పేజీలు → ${pageBatches.length} ఫాస్ట్ బ్యాచ్‌లు (${concurrency}x Parallel)...`);
+
+          const batchResults = new Array(pageBatches.length).fill(null);
+          let completedBatches = 0;
+          let renderedFirstBatch = false;
+
+          const flushBatchesToState = () => {
+            const combinedRaw = [];
+            batchResults.forEach(arr => {
+              if (Array.isArray(arr)) combinedRaw.push(...arr);
+            });
+            if (!combinedRaw.length) return 0;
+            const norm = normalizeExtractedItems(combinedRaw, testName, `pdf_${fIdx}`);
+            const merged = mergeUniqueQuestions([], norm);
+            state.importedQuestions = [
+              ...state.importedQuestions.filter(q => q.testName !== testName),
+              ...merged
+            ];
+            state.questions = [...state.importedQuestions];
+            savePersistedState();
+            syncDropdowns();
+            if (!renderedFirstBatch && wasEmpty && fIdx === 0) {
+              renderedFirstBatch = true;
+              state.selectedTest = testName;
+              restoreTestPosition();
+              render();
+            } else {
+              updateApiKeyButtonUI();
+            }
+            return merged.length;
+          };
+
+          let nextBatchCursor = 0;
+          const runBatchWorker = async (workerIdx) => {
+            while (!cancelUploadRequested) {
+              const bIdx = nextBatchCursor++;
+              if (bIdx >= pageBatches.length) break;
+              const pb = pageBatches[bIdx];
+
+              const pageImages = [];
+              for (let p = pb.startPage; p <= pb.endPage; p++) {
+                if (cancelUploadRequested) break;
+                const imgObj = await renderPdfPageToCleanJpeg(pdfDoc, p, 1.45, 0.82);
+                if (imgObj && imgObj.data) pageImages.push(imgObj);
+              }
+              if (cancelUploadRequested) break;
+
+              const batchPrompt = `You are a Telugu & English exam OCR parser. Read the clean page images (Pages ${pb.startPage}–${pb.endPage} of ${numPages}) and extract EVERY multiple-choice question accurately in clean Unicode Telugu/English.
+
+RULES:
+1. "questionNumber": Exact integer question number printed on the page.
+2. "subject": Section/topic heading above the question.
+3. "question": Main question stem + every numbered statement (1., 2., 3., 4.) separated by newline (\\n). Do NOT put A, B, C, D options inside "question".
+4. If a question is a Match-the-Following ("జతపరచండి"), read the actual TWO printed columns. Put the exact LEFT column heading in "list1Header" and every left-column item, in top-to-bottom order, in "matchingLeftColumn". Put the exact RIGHT column heading in "list2Header" and every right-column item, in top-to-bottom order, in "matchingRightColumn". IMPORTANT: Do NOT assume the left column uses a), b), c), d) or the right column uses 1), 2), 3), 4). Either column may use letters, numbers, Roman numerals, or another printed marker. Preserve each marker and its text exactly; never swap columns, renumber items, omit items, or move an item based on its marker style.
+5. "options": Exact 4 options [A, B, C, D] verbatim.
+6. "answerIndex": Exact correct option index (0=A, 1=B, 2=C, 3=D) matching the answer key on the page.
+7. "explanation": Exact "వివరణ" text verbatim.`;
+
+              const requestParts = [{ text: batchPrompt }];
+              pageImages.forEach(img => {
+                requestParts.push({ inlineData: { mimeType: 'image/jpeg', data: img.data } });
+              });
+
+              let succeeded = false;
+              for (let attempt = 1; attempt <= 2 && !succeeded && !cancelUploadRequested; attempt++) {
+                try {
+                  appendLiveLog(`⚡ Pages ${pb.startPage}–${pb.endPage} (${bIdx + 1}/${pageBatches.length})...`);
+                  const resObj = await callGeminiWithKeyRotation({
+                    parts: requestParts,
+                    schema: questionExtractionSchema,
+                    startKeyIndex: (fIdx + bIdx + workerIdx + attempt - 1) % keys.length,
+                    timeoutMs: 85000,
+                    mode: 'fast',
+                    onLog: appendLiveLog
+                  });
+                  if (resObj && Array.isArray(resObj.parsed) && !cancelUploadRequested) {
+                    const solvedItems = await solveMatchingQuestionsWithStrongAI(
+                      pdfDoc,
+                      resObj.parsed,
+                      pb.startPage,
+                      pb.endPage,
+                      (fIdx + bIdx + workerIdx) % keys.length,
+                      appendLiveLog
+                    );
+                    batchResults[bIdx] = solvedItems;
+                    appendLiveLog(`✅ Pages ${pb.startPage}–${pb.endPage}: ${batchResults[bIdx].length} Qs రెడీ (${resObj.keyLabel} • ${resObj.model})`);
+                    succeeded = true;
+                  }
+                } catch (bErr) {
+                  if (attempt === 2 && !cancelUploadRequested) {
+                    appendLiveLog(`⚠️ Pages ${pb.startPage}–${pb.endPage} విఫలమైంది: ${bErr.message}`);
+                  }
+                }
+              }
+
+              if (!cancelUploadRequested) {
+                completedBatches++;
+                const currentCount = flushBatchesToState();
+                const pct = Math.min(98, 12 + Math.round((completedBatches / pageBatches.length) * 86));
+                updateProg(pct, `Batch ${completedBatches}/${pageBatches.length} • ${currentCount} Qs Saved...`);
+              }
+            }
+          };
+
+          await Promise.all(Array.from({ length: concurrency }, (_, w) => runBatchWorker(w)));
+          if (!cancelUploadRequested) {
+            totalAdded += flushBatchesToState();
+          }
+        } else {
+          const keys = getSavedApiKeysList();
+          if (!keys.length) {
+            document.getElementById('apiKeyPanel').classList.remove('hidden');
+            updateProg(100, '⚠️ Please enter and save your Gemini API Key(s) first!');
+            setTimeout(() => progBox.classList.add('hidden'), 4000);
+            return;
+          }
+          const txt = await file.text();
+          try {
+            const resObj = await callGeminiWithKeyRotation({
+              parts: [{ text: `Extract all MCQs accurately from this text:\n\n${txt.slice(0, 35000)}` }],
+              schema: questionExtractionSchema,
+              startKeyIndex: 0,
+              timeoutMs: 85000,
+              mode: 'fast',
+              onLog: appendLiveLog
+            });
+            const rawItems = resObj && Array.isArray(resObj.parsed) ? resObj.parsed : [];
+            const norm = normalizeExtractedItems(rawItems, testName, `txt_${fIdx}`);
+            if (norm.length > 0) {
+              state.importedQuestions = [
+                ...state.importedQuestions.filter(q => q.testName !== testName),
+                ...norm
+              ];
+              state.questions = [...state.importedQuestions];
+              totalAdded += norm.length;
+              savePersistedState();
+              syncDropdowns();
+              if (wasEmpty && fIdx === 0) {
+                state.selectedTest = testName;
+                restoreTestPosition();
+                render();
+              }
+            }
+          } catch (txtErr) {
+            appendLiveLog(`🛑 ${txtErr.message}`);
+          }
+        }
+      }
+
+      if (cancelUploadRequested) {
+        progBox.classList.add('hidden');
+        syncDropdowns();
+        render();
+        return;
+      }
+
+      updateProg(100, totalAdded > 0 ? `✓ Done! All ${totalAdded} question(s) ready` : '⚠️ No questions extracted.');
+      syncDropdowns();
+      render();
+      if (totalAdded > 0) {
+        setTimeout(() => progBox.classList.add('hidden'), 2500);
+      }
+    }
+
+    function renderCameraQueueUI() {
+      const queueEl = document.getElementById('cameraPhotoQueue');
+      const actionRow = document.getElementById('cameraActionRow');
+      const countEl = document.getElementById('cameraQueueCount');
+      if (!cameraCapturedImages.length) {
+        queueEl.innerHTML = '';
+        actionRow.classList.add('hidden');
+        return;
+      }
+      actionRow.classList.remove('hidden');
+      countEl.textContent = `${cameraCapturedImages.length} photo(s) ready`;
+      queueEl.innerHTML = cameraCapturedImages.map((img, idx) => `
+        <div class="relative w-14 h-14 rounded-xl overflow-hidden border border-teal-300 bg-white">
+          <img src="${img.dataUrl}" alt="Book page ${idx + 1}" class="w-full h-full object-cover" />
+          <button type="button" data-rm-img="${idx}" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">✕</button>
+        </div>
+      `).join('');
+      queueEl.querySelectorAll('button[data-rm-img]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          cameraCapturedImages.splice(Number(btn.dataset.rmImg), 1);
+          renderCameraQueueUI();
+        });
+      });
+    }
+
+    async function addFilesToCameraQueue(files) {
+      for (const file of Array.from(files)) {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result || ''));
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        });
+        if (dataUrl) {
+          cameraCapturedImages.push({ dataUrl, mimeType: file.type || 'image/jpeg' });
+        }
+      }
+      renderCameraQueueUI();
+    }
+
+    async function handleConvertCameraImagesToMock() {
+      if (!cameraCapturedImages.length) return;
+      cancelUploadRequested = false;
+      const progBox = document.getElementById('importProgressBox');
+      const progLabel = document.getElementById('importProgressLabel');
+      const progPct = document.getElementById('importProgressPct');
+      const progBar = document.getElementById('importProgressBar');
+      const updateProg = (pct, label) => {
+        progBox.classList.remove('hidden');
+        progLabel.textContent = label;
+        progPct.textContent = `${pct}%`;
+        progBar.style.width = `${pct}%`;
+      };
+
+      const keys = getSavedApiKeysList();
+      if (!keys.length) {
+        document.getElementById('apiKeyPanel').classList.remove('hidden');
+        updateProg(100, '⚠️ Camera Photo Mock కోసం API Key పేస్ట్ చేసి Save చేయండి.');
+        setTimeout(() => progBox.classList.add('hidden'), 4000);
+        return;
+      }
+
+      const wasEmpty = state.questions.length === 0;
+      const liveLogEl = document.getElementById('importLiveLog');
+      liveLogEl.innerHTML = '';
+      updateProg(20, `Scanning ${cameraCapturedImages.length} book photo(s)...`);
+      const prompt = `Extract ALL multiple-choice questions, all 4 options, and match each question to its answer key from these book photo(s) in their exact original language (Telugu/English). For every Match-the-Following ("జతపరచండి") question, copy the actual printed LEFT column heading and every LEFT item top-to-bottom into list1Header and matchingLeftColumn; copy the actual printed RIGHT column heading and every RIGHT item top-to-bottom into list2Header and matchingRightColumn. Either column may use letters, numbers, Roman numerals, or other markers. Do not assume a-d on the left or 1-4 on the right. Preserve original markers, text, and order; never omit or swap rows.`;
+
+      const parts = [{ text: prompt }];
+      cameraCapturedImages.forEach(img => {
+        const base64Data = String(img.dataUrl || '').split(',')[1] || '';
+        if (base64Data) {
+          parts.push({
+            inlineData: {
+              mimeType: img.mimeType || 'image/jpeg',
+              data: base64Data
+            }
+          });
+        }
+      });
+
+      let extracted = [];
+      try {
+        const resObj = await callGeminiWithKeyRotation({
+          parts,
+          schema: questionExtractionSchema,
+          startKeyIndex: 0,
+          timeoutMs: 90000,
+          mode: 'strong',
+          onLog: (msg) => {
+            const row = document.createElement('div');
+            row.textContent = msg;
+            liveLogEl.appendChild(row);
+            updateProg(65, msg);
+          }
+        });
+        extracted = resObj && Array.isArray(resObj.parsed) ? resObj.parsed : [];
+      } catch (camErr) {
+        updateProg(100, `❌ ${camErr.message}`);
+        return;
+      }
+
+      if (cancelUploadRequested) {
+        progBox.classList.add('hidden');
+        return;
+      }
+
+      const customTitle = document.getElementById('cameraTestTitleInput').value.trim();
+      const testName = customTitle ? `Book Mock: ${customTitle}` : `Book Mock ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      const norm = normalizeExtractedItems(extracted, testName, 'cam');
+      if (norm.length > 0) {
+        state.importedQuestions = [...state.importedQuestions, ...norm];
+        state.questions = [...state.importedQuestions];
+        savePersistedState();
+        syncDropdowns();
+        if (wasEmpty) {
+          state.selectedTest = testName;
+          restoreTestPosition();
+        }
+        cameraCapturedImages = [];
+        renderCameraQueueUI();
+        document.getElementById('cameraMockPanel').classList.add('hidden');
+        updateProg(100, `✓ ${norm.length} question(s) added from photos!`);
+        render();
+        setTimeout(() => progBox.classList.add('hidden'), 2500);
+      } else {
+        updateProg(100, '⚠️ Could not extract questions from photos.');
+      }
+    }
+
+    document.getElementById('cancelImportBtn').addEventListener('click', () => {
+      abortAllActiveRequests();
+      document.getElementById('importProgressBox').classList.add('hidden');
+      syncDropdowns();
+      render();
+    });
+
+    document.getElementById('openCameraMockBtn').addEventListener('click', () => {
+      document.getElementById('cameraMockPanel').classList.toggle('hidden');
+    });
+
+    document.getElementById('closeCameraPanelBtn').addEventListener('click', () => {
+      document.getElementById('cameraMockPanel').classList.add('hidden');
+    });
+
+    document.getElementById('takePhotoBtn').addEventListener('click', () => {
+      document.getElementById('cameraBookInput').click();
+    });
+
+    document.getElementById('cameraBookInput').addEventListener('change', async e => {
+      if (e.target.files && e.target.files.length > 0) {
+        await addFilesToCameraQueue(e.target.files);
+        e.target.value = '';
+      }
+    });
+
+    document.getElementById('galleryBookInput').addEventListener('change', async e => {
+      if (e.target.files && e.target.files.length > 0) {
+        await addFilesToCameraQueue(e.target.files);
+        e.target.value = '';
+      }
+    });
+
+    document.getElementById('clearCameraQueueBtn').addEventListener('click', () => {
+      cameraCapturedImages = [];
+      renderCameraQueueUI();
+    });
+
+    document.getElementById('convertCameraToMockBtn').addEventListener('click', async () => {
+      await handleConvertCameraImagesToMock();
+    });
+
+    document.getElementById('testSelect').addEventListener('change', e => {
+      recordCurrentTestPosition();
+      state.selectedTest = e.target.value;
+      state.selectedSubject = 'ALL';
+      restoreTestPosition();
+      savePersistedState();
+      render();
+    });
+
+    document.getElementById('subjectSelect').addEventListener('change', e => {
+      recordCurrentTestPosition();
+      state.selectedSubject = e.target.value;
+      restoreTestPosition();
+      savePersistedState();
+      render();
+    });
+
+    document.getElementById('pdfFileInput').addEventListener('change', async e => {
+      if (e.target.files && e.target.files.length > 0) {
+        await handleMultiFileUpload(e.target.files);
+        e.target.value = '';
+      }
+    });
+
+    const leftDotsBtn = document.getElementById('leftThreeDotsBtn');
+    const leftDotsMenu = document.getElementById('leftThreeDotsMenu');
+    const rightDashboardWrapper = document.getElementById('rightDashboardWrapper');
+    const rightDashboardPanel = document.getElementById('rightDashboardPanel');
+    const rightDashboardBtn = document.getElementById('rightDashboardBtn');
+    function setRightDashboardOpen(open) {
+      rightDashboardPanel.classList.toggle('hidden', !open);
+      rightDashboardBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    rightDashboardBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setRightDashboardOpen(rightDashboardPanel.classList.contains('hidden'));
+    });
+    document.getElementById('closeRightDashboardBtn').addEventListener('click', () => setRightDashboardOpen(false));
+    document.addEventListener('click', (event) => {
+      if (!rightDashboardWrapper.contains(event.target)) setRightDashboardOpen(false);
+    });
+    document.getElementById('paletteGrid').addEventListener('click', (event) => {
+      if (event.target.closest('button[data-idx]')) setRightDashboardOpen(false);
+    });
+
+    function setImportDetailsExpanded(expanded) {
+      const details = document.getElementById('importProgressDetails');
+      const button = document.getElementById('toggleImportDetailsBtn');
+      if (!details || !button) return;
+      details.classList.toggle('hidden', !expanded);
+      button.textContent = expanded ? '⌃' : '⌄';
+      button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      button.setAttribute('aria-label', expanded ? 'Hide upload details' : 'Show upload details');
+    }
+    document.getElementById('toggleImportDetailsBtn').addEventListener('click', () => {
+      const details = document.getElementById('importProgressDetails');
+      setImportDetailsExpanded(details.classList.contains('hidden'));
+    });
+    leftDotsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      leftDotsMenu.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('leftMenuWrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        leftDotsMenu.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('apiKeyTopBtn').addEventListener('click', () => {
+      leftDotsMenu.classList.add('hidden');
+      const panel = document.getElementById('apiKeyPanel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        document.getElementById('geminiKeyInput').value = state.customApiKey || '';
+      }
+    });
+
+    document.getElementById('saveKeyBtn').addEventListener('click', async () => {
+      state.customApiKey = document.getElementById('geminiKeyInput').value.trim();
+      Object.keys(cachedFastModelsByKey).forEach(k => delete cachedFastModelsByKey[k]);
+      Object.keys(cachedStrongModelsByKey).forEach(k => delete cachedStrongModelsByKey[k]);
+      Object.keys(keyCooldownUntil).forEach(k => delete keyCooldownUntil[k]);
+      savePersistedState();
+      updateApiKeyButtonUI();
+      await validateSavedApiKeysUI();
+      if (getSavedApiKeysList().length > 0) {
+        setTimeout(() => {
+          document.getElementById('apiKeyPanel').classList.add('hidden');
+        }, 900);
+      }
+    });
+
+    document.getElementById('closeQuotaAlertBtn').addEventListener('click', () => {
+      document.getElementById('quotaLimitAlertBanner').classList.add('hidden');
+    });
+
+    document.getElementById('toggleSearchBtn').addEventListener('click', () => {
+      leftDotsMenu.classList.add('hidden');
+      document.getElementById('searchPanel').classList.toggle('hidden');
+    });
+
+    document.getElementById('searchScope').addEventListener('change', e => {
+      state.searchScope = e.target.value;
+      state.currentIndex = 0;
+      render();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      state.currentIndex = 0;
+      render();
+    });
+
+    document.getElementById('clearSearchBtn').addEventListener('click', () => {
+      state.searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      state.currentIndex = 0;
+      render();
+    });
+
+    document.getElementById('languageSelect').value = state.language;
+    document.getElementById('languageSelect').addEventListener('change', e => {
+      state.language = e.target.value;
+      savePersistedState();
+      render();
+    });
+
+    function syncModeButtons() {
+      const pBtn = document.getElementById('practiceModeBtn');
+      const eBtn = document.getElementById('examModeBtn');
+      if (state.mode === 'practice') {
+        pBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+        eBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700';
+      } else {
+        eBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+        pBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700';
+      }
+    }
+
+    document.getElementById('practiceModeBtn').addEventListener('click', () => {
+      state.mode = 'practice';
+      syncModeButtons();
+      savePersistedState();
+      render();
+    });
+
+    document.getElementById('examModeBtn').addEventListener('click', () => {
+      state.mode = 'exam';
+      syncModeButtons();
+      savePersistedState();
+      render();
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        savePersistedState();
+        render();
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      const filtered = getFilteredQuestions();
+      if (state.currentIndex < filtered.length - 1) {
+        state.currentIndex++;
+        savePersistedState();
+        render();
+      }
+    });
+
+    document.getElementById('clearResponseBtn').addEventListener('click', () => {
+      const filtered = getFilteredQuestions();
+      const q = filtered[state.currentIndex];
+      if (q) {
+        delete state.responses[q.id];
+        savePersistedState();
+        render();
+      }
+    });
+
+    document.getElementById('reviewMarkBtn').addEventListener('click', () => {
+      const filtered = getFilteredQuestions();
+      const q = filtered[state.currentIndex];
+      if (q) {
+        if (state.markedReview[q.id]) delete state.markedReview[q.id];
+        else state.markedReview[q.id] = true;
+        savePersistedState();
+        render();
+      }
+    });
+
+    document.getElementById('summaryBtn').addEventListener('click', () => {
+      leftDotsMenu.classList.add('hidden');
+      const filtered = getFilteredQuestions();
+      let attempted = 0, correct = 0, incorrect = 0;
+      filtered.forEach(q => {
+        const chosen = state.responses[q.id];
+        if (chosen !== undefined && chosen !== null) {
+          attempted++;
+          if (chosen === q.answerIndex) correct++;
+          else incorrect++;
+        }
+      });
+      const unattempted = filtered.length - attempted;
+      const netScore = (correct - incorrect * 0.20).toFixed(2);
+      document.getElementById('summaryContent').innerHTML = `
+        <div class="flex justify-between py-1 border-b border-slate-100"><span>Total Questions:</span><b>${filtered.length}</b></div>
+        <div class="flex justify-between py-1 border-b border-slate-100"><span>Attempted:</span><b>${attempted}</b></div>
+        <div class="flex justify-between py-1 border-b border-slate-100 text-emerald-700"><span>Correct (+1):</span><b>${correct}</b></div>
+        <div class="flex justify-between py-1 border-b border-slate-100 text-rose-700"><span>Wrong (-0.20):</span><b>${incorrect}</b></div>
+        <div class="flex justify-between py-1 border-b border-slate-100"><span>Unattempted:</span><b>${unattempted}</b></div>
+        <div class="flex justify-between py-1.5 text-base font-extrabold text-indigo-700"><span>Net Score:</span><span>${netScore} / ${filtered.length}</span></div>
+      `;
+      document.getElementById('summaryModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeSummaryBtn').addEventListener('click', () => {
+      document.getElementById('summaryModal').classList.add('hidden');
+    });
+    document.getElementById('doneSummaryBtn').addEventListener('click', () => {
+      document.getElementById('summaryModal').classList.add('hidden');
+    });
+
+    document.getElementById('deleteTestBtn').addEventListener('click', async () => {
+      leftDotsMenu.classList.add('hidden');
+      if (state.selectedTest === 'ALL') return;
+
+      const targetTest = state.selectedTest;
+      const removedQuestions = state.importedQuestions.filter(q => q.testName === targetTest);
+      const removedIds = new Set(removedQuestions.map(q => q.id));
+
+      // Remove the selected test and its saved answer/review state.
+      state.importedQuestions = state.importedQuestions.filter(q => q.testName !== targetTest);
+      state.questions = [...state.importedQuestions];
+      removedIds.forEach(id => {
+        delete state.responses[id];
+        delete state.markedReview[id];
+      });
+
+      // Remove saved position entries belonging to this test.
+      Object.keys(state.testPositions || {}).forEach(key => {
+        if (key === targetTest || key.includes(targetTest)) delete state.testPositions[key];
+      });
+
+      state.selectedTest = 'ALL';
+      state.selectedSubject = 'ALL';
+      state.currentIndex = 0;
+      restoreTestPosition();
+
+      // Wait for IndexedDB to finish writing the updated test list before rendering.
+      await saveQuestionsToIndexedDB(state.importedQuestions);
+      savePersistedState();
+      render();
+    });
+
+    document.getElementById('deleteSubjectBtn').addEventListener('click', () => {
+      leftDotsMenu.classList.add('hidden');
+      if (state.selectedSubject === 'ALL') return;
+      const targetSub = state.selectedSubject;
+      state.importedQuestions = state.importedQuestions.filter(q => !(q.subject === targetSub && (state.selectedTest === 'ALL' || q.testName === state.selectedTest)));
+      state.questions = [...state.importedQuestions];
+      state.selectedSubject = 'ALL';
+      restoreTestPosition();
+      savePersistedState();
+      render();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      leftDotsMenu.classList.add('hidden');
+      const filtered = getFilteredQuestions();
+      filtered.forEach(q => {
+        delete state.responses[q.id];
+        delete state.markedReview[q.id];
+      });
+      state.currentIndex = 0;
+      savePersistedState();
+      render();
+    });
+
+    window.addEventListener('load', async () => {
+      if (!state.importedQuestions.length) {
+        const idbSaved = await loadQuestionsFromIndexedDB();
+        if (Array.isArray(idbSaved) && idbSaved.length > 0) {
+          state.importedQuestions = idbSaved.map(q => jumbleQuestionOptions(q, 'imp_v2'));
+          state.questions = [...state.importedQuestions];
+        }
+      }
+      restoreTestPosition();
+      syncModeButtons();
+      render();
+    });
+  </script>
+</body>
+</html>
